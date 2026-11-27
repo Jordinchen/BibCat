@@ -16,6 +16,9 @@ import { UpdateNotice } from './components/UpdateNotice'
 import iconSmall from './assets/icon-small.png'
 import { LibraryManager, LibrarySwitcher, NewLibraryDialog, openLibraryDialog } from './components/Libraries'
 import { errMsg, flattenLocations } from './util'
+import { captureCode, normalizeCode } from './lookup'
+import { cleanIsbn } from '@shared/isbn'
+import { classifyCode } from '@shared/media'
 import { statusLabel, type StatusKind } from './media'
 import type { MediaType } from '@shared/media'
 import { SettingsDialog } from './components/Settings'
@@ -205,11 +208,88 @@ function Shell({ info, onLang }: { info: AppInfo; onLang: (l: Lang) => void }) {
     setTimeout(() => ghost.remove(), 0)
   }
 
+  // Eintrag nach dem nächsten Laden auswählen, ins Bild rollen und im Detailbereich zeigen
+  const reveal = useRef<number | null>(null)
+  useEffect(() => {
+    const id = reveal.current
+    if (id == null || !books.some((b) => b.id === id)) return
+    reveal.current = null
+    selectOnly([id])
+    setDetailPane(true)
+    requestAnimationFrame(() =>
+      document.querySelector(`[data-book-id="${id}"]`)?.scrollIntoView({ block: 'nearest' })
+    )
+  }, [books])
+
+  /** Ein Code vom Hand-Scanner im Hauptfenster: vorhandenen Eintrag zeigen oder neu anlegen */
+  async function scanned(code: string) {
+    const isbn = normalizeCode(code)
+    setToast({ text: t('scan.looking', { code: isbn }) })
+    try {
+      const r = await captureCode(
+        code,
+        {
+          // Was gerade gefiltert ist, wird für neue Einträge übernommen
+          mediaType: mediaFilter ?? 'auto',
+          locationId: filter.kind === 'location' ? filter.id : null,
+          subjectId: filter.kind === 'subject' ? filter.id : null,
+          readStatus: filter.kind === 'status' ? filter.status : 'unread'
+        },
+        t
+      )
+      const b = r.book
+      // Filter lösen, falls der Eintrag sonst nicht sichtbar wäre
+      setSearch('')
+      if (mediaFilter && mediaFilter !== b.mediaType) setMediaFilter(null)
+      const keep = r.state !== 'duplicate' && ['all', 'location', 'subject', 'status'].includes(filter.kind)
+      if (!keep && filter.kind !== 'all') setFilter({ kind: 'all' })
+      reveal.current = b.id
+      refresh()
+      if (r.state === 'duplicate') {
+        setToast({ text: t('scan.found', { title: b.title, n: b.copies }) })
+      } else {
+        setToast({
+          text:
+            r.state === 'saved' ? t('scan.added', { title: b.title }) : t('scan.placeholder', { code: isbn }),
+          undo: async () => {
+            await window.bibcraft.books.remove(b.id)
+            refresh()
+          }
+        })
+      }
+    } catch (e) {
+      setToast({ text: errMsg(e) })
+    }
+  }
+
+  // Hand-Scanner tippen den Code wie eine Tastatur und drücken danach Enter. Steht der Cursor
+  // in keinem Eingabefeld, sammeln wir die Ziffern hier und werten sie beim Enter aus.
+  const scanBuf = useRef({ text: '', last: 0 })
+
   // Tastenkürzel
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey
       const modalOpen = !!document.querySelector('.modal')
+      if (!mod && !e.altKey && !modalOpen && !isTyping()) {
+        const buf = scanBuf.current
+        const now = performance.now()
+        const fresh = now - buf.last < 1000
+        if (/^[0-9Xx]$/.test(e.key)) {
+          buf.text = (fresh ? buf.text : '') + e.key
+          buf.last = now
+          return
+        }
+        if (e.key === 'Enter') {
+          const code = cleanIsbn(fresh ? buf.text : '')
+          buf.text = ''
+          if (code.length >= 8 && classifyCode(code) !== 'invalid') {
+            e.preventDefault()
+            scanned(code)
+            return
+          }
+        }
+      }
       if (mod && e.key.toLowerCase() === 'n') {
         e.preventDefault()
         setDialog({ kind: 'edit', book: null })
@@ -369,6 +449,20 @@ function Shell({ info, onLang }: { info: AppInfo; onLang: (l: Lang) => void }) {
             onChange={(e) => {
               setSearch(e.target.value)
               if (showStats) setFilter({ kind: 'all' })
+            }}
+            onKeyDown={(e) => {
+              // Ein Barcode im Suchfeld (Scanner oder von Hand + Enter) wird wie ein Scan behandelt
+              const code = cleanIsbn(search)
+              if (
+                e.key === 'Enter' &&
+                code.length >= 8 &&
+                /^[\d\sxX-]+$/.test(search.trim()) &&
+                classifyCode(code) !== 'invalid'
+              ) {
+                e.preventDefault()
+                e.currentTarget.blur()
+                scanned(code)
+              }
             }}
           />
         </div>

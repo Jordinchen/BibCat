@@ -26,6 +26,7 @@ export function BookGrid({ books, selected, onSelect, onOpen, onDragStart }: Pro
       {books.map((b) => (
         <button
           key={b.id}
+          data-book-id={b.id}
           className={`grid-card ${selected.has(b.id) ? 'selected' : ''}`}
           onClick={(e) => onSelect(b, e)}
           onDoubleClick={() => onOpen(b)}
@@ -78,6 +79,7 @@ export function BookTable({ books, selected, onSelect, onOpen, onDragStart, subj
             return (
               <tr
                 key={b.id}
+                data-book-id={b.id}
                 className={selected.has(b.id) ? 'selected' : ''}
                 onClick={(e) => onSelect(b, e)}
                 onDoubleClick={() => onOpen(b)}

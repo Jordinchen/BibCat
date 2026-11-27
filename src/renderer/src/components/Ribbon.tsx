@@ -34,6 +34,7 @@ import { LANGUAGES, type Lang, type TKey } from '@shared/i18n'
 import { Stars } from './Stars'
 import { STATUS_ICONS } from './Sidebar'
 import { useI18n } from '../i18n'
+import { oneLine } from '../util'
 import { statusLabel, type StatusKind } from '../media'
 
 export type RibbonTab = 'file' | 'home' | 'catalog' | 'view'
@@ -121,7 +122,7 @@ function Big({ icon: Icon, label, onClick, disabled, active, title }: BtnProps) 
       className={`rb-big ${active ? 'on' : ''}`}
       onClick={onClick}
       disabled={disabled}
-      title={title ?? label.replace('\n', '')}
+      title={title ?? oneLine(label)}
       aria-pressed={active}
     >
       <Icon size={28} strokeWidth={1.5} />
@@ -136,7 +137,7 @@ function Small({ icon: Icon, label, onClick, disabled, active, title }: BtnProps
       className={`rb-small ${active ? 'on' : ''}`}
       onClick={onClick}
       disabled={disabled}
-      title={title ?? label}
+      title={title ?? oneLine(label)}
       aria-pressed={active}
     >
       <Icon size={16} strokeWidth={1.75} />
@@ -245,11 +246,7 @@ export function Ribbon(p: RibbonProps) {
             <>
               <Group label={t('group.capture')}>
                 <Big icon={ScanBarcode} label={t('cmd.quickCapture')} onClick={p.onQuick} />
-                <Big
-                  icon={BookPlus}
-                  label={p.statusKind === 'book' ? t('cmd.newBook') : t('cmd.newItem')}
-                  onClick={p.onNew}
-                />
+                <Big icon={BookPlus} label={t('cmd.newItem')} onClick={p.onNew} />
               </Group>
               <Group label={p.statusKind === 'book' ? t('group.book') : t('group.item')}>
                 <Big

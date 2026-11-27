@@ -15,8 +15,9 @@ mit Systematik-Notation, Schlagworte, Exemplare und verschachtelte Standorte.
 - **Schnellerfassung**: ISBN scannen oder eintippen – die Daten werden abgerufen und das Buch sofort
   mit voreingestelltem Standort, Fachgebiet und Lesestatus gespeichert. Duplikate werden erkannt
   (dann „+ Exemplar"), jede Erfassung lässt sich rückgängig machen.
-- **Barcode-Scan per Kamera** (EAN-13, nur Buch-ISBNs 978/979). USB-Handscanner funktionieren
-  ohne Einrichtung, da sie wie eine Tastatur tippen.
+- **Hand-Barcodescanner** (USB oder Bluetooth) funktionieren ohne Einrichtung, da sie wie eine
+  Tastatur tippen. Im Hauptfenster genügt ein Scan: Vorhandene Einträge werden angezeigt, neue sofort
+  angelegt (mit Rückgängig). Alternativ per Kamera.
 - **ISBN-Abfrage** bei der Deutschen Nationalbibliothek (MARC21, inkl. GND-Schlagworte),
   Open Library und Google Books; Treffer werden zusammengeführt, Cover lokal gespeichert.
 - **Standorte** als Baum (Raum › Regal › Fach); ein Raum zeigt auch alle Bücher seiner Regale.

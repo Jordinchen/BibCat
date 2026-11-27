@@ -2,11 +2,7 @@
 
 ## Offen
 
-- [ ] **Schaltfläche „Neues Buch" → immer „Neuer Eintrag"** (Menüband › Start › Erfassen), auch bei
-      reinen Buchsammlungen – derzeit heißt sie nur bei gemischten Medien so. Englisch „New item".
-- [ ] **Tooltip im Menüband ohne Leerzeichen** („NeuesBuch"): In `src/renderer/src/components/Ribbon.tsx`
-      wird beim Tooltip der Zeilenumbruch der Beschriftung gelöscht statt durch ein Leerzeichen ersetzt.
-      Dabei auch Silbentrennungen wie „Schnell-\nerfassung" berücksichtigen (→ „Schnellerfassung").
+_(nichts)_
 
 ## Roadmap
 
@@ -24,3 +20,4 @@
 - [x] Automatische Updates über GitHub Releases (0.5.0)
 - [x] Neues App-Symbol (Phönix) (0.5.1)
 - [x] Filme, Musik, Spiele, Comics und Zeitschriften (0.6.0)
+- [x] Hand-Barcodescanner im Hauptfenster, „Neuer Eintrag", Tooltips (0.6.1)

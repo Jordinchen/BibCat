@@ -53,7 +53,6 @@ const de = {
   'group.backup': 'Sichern',
 
   'cmd.quickCapture': 'Schnell-\nerfassung',
-  'cmd.newBook': 'Neues\nBuch',
   'cmd.editBook': 'Bearbeiten',
   'cmd.deleteBook': 'Löschen',
   'cmd.addCopy': 'Exemplar +1',
@@ -446,6 +445,10 @@ const de = {
   'msg.migrated': 'Dein Katalog aus BibCat wurde übernommen.',
 
   'quick.title': 'Schnellerfassung',
+  'scan.looking': 'Barcode {code} wird abgefragt …',
+  'scan.found': 'Schon im Katalog: „{title}" ({n} Expl.)',
+  'scan.added': '„{title}" hinzugefügt',
+  'scan.placeholder': 'Keine Daten zu {code} – Platzhalter angelegt',
   'quick.intro':
     'ISBN oder Barcode eintippen oder mit einem USB-Barcodescanner einlesen – jeder Titel wird sofort gespeichert. Funktioniert mit Büchern, Comics, Zeitschriften, CDs, DVDs und Spielen. Die Voreinstellungen unten gelten für alle neuen Einträge.',
   'quick.camera': 'Kamera',
@@ -580,7 +583,6 @@ const en: Record<TKey, string> = {
   'group.backup': 'Backup',
 
   'cmd.quickCapture': 'Quick\ncapture',
-  'cmd.newBook': 'New\nbook',
   'cmd.editBook': 'Edit',
   'cmd.deleteBook': 'Delete',
   'cmd.addCopy': 'Copy +1',
@@ -969,6 +971,10 @@ const en: Record<TKey, string> = {
   'msg.migrated': 'Your catalog from BibCat has been carried over.',
 
   'quick.title': 'Quick capture',
+  'scan.looking': 'Looking up barcode {code} …',
+  'scan.found': 'Already in catalog: "{title}" ({n} cop.)',
+  'scan.added': '"{title}" added',
+  'scan.placeholder': 'No data for {code} – placeholder created',
   'quick.intro':
     'Type an ISBN or barcode or read it with a USB barcode scanner – each title is saved immediately. Works with books, comics, magazines, CDs, DVDs and games. The defaults below apply to all new entries.',
   'quick.camera': 'Camera',

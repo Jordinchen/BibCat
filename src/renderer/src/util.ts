@@ -36,3 +36,15 @@ export function errMsg(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e)
   return m.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '')
 }
+
+/**
+ * Zweizeilige Beschriftung als einzeiliger Tooltip: Trennstriche vor Kleinbuchstaben fallen weg
+ * („Schnell-\nerfassung" → „Schnellerfassung"), vor Großbuchstaben bleiben sie („CSV-Export"),
+ * ein einfacher Umbruch wird zum Leerzeichen („Neuer Eintrag").
+ */
+export function oneLine(label: string): string {
+  return label
+    .replace(/-\n(?=\p{Ll})/gu, '')
+    .replace(/-\n/g, '-')
+    .replace(/\s*\n\s*/g, ' ')
+}

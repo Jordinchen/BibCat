@@ -1,20 +1,12 @@
-import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Camera } from 'lucide-react'
-import {
-  EMPTY_BOOK,
-  READ_STATUSES,
-  type Book,
-  type BookInput,
-  type Location,
-  type ReadStatus,
-  type Subject
-} from '@shared/types'
-import { cleanIsbn, toIsbn13 } from '@shared/isbn'
+import { READ_STATUSES, type Book, type Location, type ReadStatus, type Subject } from '@shared/types'
+import { cleanIsbn } from '@shared/isbn'
 import { classifyCode, MEDIA_TYPES, type MediaType } from '@shared/media'
 import { Modal } from './Modal'
 import { Cover } from './Cover'
 import { errMsg, flattenLocations, primaryAuthor } from '../util'
-import { fetchMediaData } from '../lookup'
+import { captureCode, normalizeCode } from '../lookup'
 import { statusLabel } from '../media'
 import { useI18n } from '../i18n'
 
@@ -58,53 +50,13 @@ export function QuickCapture({ subjects, locations, onClose, onChanged, onEdit }
 
   const update = (key: number, e: Entry) => setEntries((list) => list.map((x) => (x.key === key ? e : x)))
 
-  /** Normalisierte Form: ISBN-10 wird zu ISBN-13, alles andere bleibt, wie es ist */
-  const normalize = (code: string) => (classifyCode(code) === 'isbn' ? toIsbn13(code)! : code)
-
   async function process(key: number, code: string) {
-    const kind = classifyCode(code)
-    const isbn = normalize(code)
     try {
-      const dup = await window.bibcraft.books.findByIsbn(isbn)
-      if (dup) {
-        update(key, { key, isbn, state: 'duplicate', book: dup })
-        return
-      }
-      const { data, sources, coverFile } = await fetchMediaData(isbn)
-      const { mediaType: chosen, ...rest } = defaults.current
-      // „Automatisch": die Quelle bestimmt die Art; ohne Treffer schließen wir aus dem Code
-      const detected: MediaType =
-        data.mediaType && data.mediaType !== 'book'
-          ? data.mediaType
-          : kind === 'isbn'
-            ? 'book'
-            : kind === 'issn'
-              ? 'periodical'
-              : 'film'
-      const base: BookInput = {
-        ...EMPTY_BOOK,
-        ...data,
-        isbn,
-        coverFile,
-        ...rest,
-        mediaType: chosen === 'auto' ? detected : chosen,
-        acquiredDate: ''
-      }
-      if (!sources.length) {
-        // Platzhalter anlegen, damit nichts verloren geht – Titel später nachtragen
-        const title =
-          kind === 'isbn'
-            ? tr.current('quick.unknownTitle', { isbn })
-            : tr.current('quick.unknownCode', { code: isbn })
-        const book = await window.bibcraft.books.create({ ...base, title })
-        update(key, { key, isbn, state: 'notfound', book })
-      } else {
-        const book = await window.bibcraft.books.create(base)
-        update(key, { key, isbn, state: 'saved', book, sources })
-      }
-      onChanged()
+      const r = await captureCode(code, defaults.current, tr.current)
+      update(key, { key, ...r })
+      if (r.state !== 'duplicate') onChanged()
     } catch (e) {
-      update(key, { key, isbn, state: 'error', message: errMsg(e) })
+      update(key, { key, isbn: normalizeCode(code), state: 'error', message: errMsg(e) })
     }
   }
 
@@ -116,7 +68,7 @@ export function QuickCapture({ subjects, locations, onClose, onChanged, onEdit }
       setEntries((l) => [{ key, isbn: cleaned, state: 'invalid' }, ...l])
       return
     }
-    setEntries((l) => [{ key, isbn: normalize(cleaned), state: 'pending' }, ...l])
+    setEntries((l) => [{ key, isbn: normalizeCode(cleaned), state: 'pending' }, ...l])
     // Nacheinander abarbeiten, damit Duplikate beim schnellen Scannen erkannt werden
     queue.current = queue.current.then(() => process(key, cleaned))
   }
@@ -136,11 +88,42 @@ export function QuickCapture({ subjects, locations, onClose, onChanged, onEdit }
     inputRef.current?.focus()
   }
 
+  // Hand-Scanner tippen wie eine Tastatur. Steht der Cursor gerade woanders im Fenster (z. B. in
+  // einer Auswahlliste), leiten wir die Zeichen ins Eingabefeld um, damit kein Scan verloren geht.
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const field = inputRef.current
+      const target = e.target as HTMLElement
+      if (!field || target === field || e.ctrlKey || e.metaKey || e.altKey) return
+      // Nur, wenn diese Schnellerfassung das oberste Fenster ist
+      if (!(root.current?.contains(target) || target === document.body)) return
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return
+      if (/^[0-9Xx-]$/.test(e.key)) {
+        e.preventDefault()
+        e.stopPropagation()
+        field.focus()
+        setInput((v) => v + e.key)
+      } else if (e.key === 'Enter' && field.value.trim()) {
+        e.preventDefault()
+        e.stopPropagation()
+        field.focus()
+        submit(field.value)
+        setInput('')
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  })
+
+  /** Nach der Wahl in einer Auswahlliste zurück ins Eingabefeld */
+  const refocus = () => setTimeout(() => inputRef.current?.focus(), 0)
+
   const savedCount = entries.filter((e) => e.state === 'saved' || e.state === 'notfound').length
 
   return (
     <Modal wide title={t('quick.title')} onClose={onClose}>
-      <div className="quick">
+      <div className="quick" ref={root}>
         <div className="quick-left">
           <p className="muted">{t('quick.intro')}</p>
           <div className="isbn-bar">
@@ -171,7 +154,13 @@ export function QuickCapture({ subjects, locations, onClose, onChanged, onEdit }
           <div className="quick-defaults">
             <label className="field">
               <span className="field-label">{t('quick.mediaType')}</span>
-              <select value={mediaType} onChange={(e) => setMediaType(e.target.value as MediaType | 'auto')}>
+              <select
+                value={mediaType}
+                onChange={(e) => {
+                  setMediaType(e.target.value as MediaType | 'auto')
+                  refocus()
+                }}
+              >
                 <option value="auto">{t('quick.auto')}</option>
                 {MEDIA_TYPES.map((m) => (
                   <option key={m} value={m}>
@@ -184,7 +173,10 @@ export function QuickCapture({ subjects, locations, onClose, onChanged, onEdit }
               <span className="field-label">{t('field.location')}</span>
               <select
                 value={locationId ?? ''}
-                onChange={(e) => setLocationId(e.target.value ? Number(e.target.value) : null)}
+                onChange={(e) => {
+                  setLocationId(e.target.value ? Number(e.target.value) : null)
+                  refocus()
+                }}
               >
                 <option value="">{t('common.unassigned')}</option>
                 {locs.map((l) => (
@@ -198,7 +190,10 @@ export function QuickCapture({ subjects, locations, onClose, onChanged, onEdit }
               <span className="field-label">{t('field.subject')}</span>
               <select
                 value={subjectId ?? ''}
-                onChange={(e) => setSubjectId(e.target.value ? Number(e.target.value) : null)}
+                onChange={(e) => {
+                  setSubjectId(e.target.value ? Number(e.target.value) : null)
+                  refocus()
+                }}
               >
                 <option value="">{t('common.none')}</option>
                 {subjects.map((s) => (
@@ -210,7 +205,13 @@ export function QuickCapture({ subjects, locations, onClose, onChanged, onEdit }
             </label>
             <label className="field">
               <span className="field-label">{t('field.readStatus')}</span>
-              <select value={readStatus} onChange={(e) => setReadStatus(e.target.value as ReadStatus)}>
+              <select
+                value={readStatus}
+                onChange={(e) => {
+                  setReadStatus(e.target.value as ReadStatus)
+                  refocus()
+                }}
+              >
                 {READ_STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {statusLabel(t, s, mediaType === 'auto' ? 'mixed' : mediaType)}

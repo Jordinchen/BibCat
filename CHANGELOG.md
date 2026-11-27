@@ -3,6 +3,20 @@
 Alle nennenswerten Änderungen an BibCraft. Die Versionsnummern folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## 0.6.1 – 2026-11-27
+
+**Hand-Barcodescanner**
+
+- Scannen direkt im Hauptfenster, ohne vorher die Schnellerfassung zu öffnen: Ist der Titel schon im
+  Katalog, wird er ausgewählt und angezeigt, sonst sofort angelegt (mit *Rückgängig*). Ein gerade
+  gewählter Filter (Medienart, Standort, Fachgebiet, Status) gilt dabei als Voreinstellung. Auch ein
+  Scan ins Suchfeld funktioniert so.
+- Schnellerfassung: Scans landen immer im Eingabefeld, auch wenn zuvor eine Auswahlliste angeklickt
+  wurde; nach jeder Auswahl springt der Cursor dorthin zurück.
+- Die Schaltfläche *Neues Buch* heißt jetzt immer *Neuer Eintrag*.
+- Tooltips im Menüband zeigen die Beschriftung wieder mit Leerzeichen („Neuer Eintrag" statt
+  „NeuerEintrag", „Schnellerfassung" statt „Schnell-erfassung").
+
 ## 0.6.0 – 2026-11-14
 
 **Filme, Musik, Spiele, Comics und Zeitschriften**
